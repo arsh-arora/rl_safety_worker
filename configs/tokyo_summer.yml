@@ -1,0 +1,10 @@
+wbgt_base: 28.0
+wbgt_variation: 2.0
+wet_prob: 0.15
+gas_prob: 0.05
+d_min: 0.55
+cbf_alpha: 2.0
+gas_center: [0.9, 0.4, 0.2]
+gas_half:   [0.3, 0.3, 0.2]
+gas_inflate: 0.1
+seed: 7

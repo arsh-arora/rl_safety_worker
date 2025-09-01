@@ -1,0 +1,71 @@
+<mujoco model="hrc_sorting_cell">
+  <compiler angle="degree" coordinate="local"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4" solver="Newton" iterations="20" tolerance="1e-10"/>
+
+  <size nuser_geom="2" nuser_jnt="1" nuser_body="1"/>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0.2 0.2 0.2" rgb2="0.25 0.25 0.25"/>
+    <material name="mat_floor" texture="grid" specular="0.1" shininess="0.1"/>
+    <material name="mat_wet"   rgba="0.2 0.2 0.4 1"/>
+    <material name="mat_gas"   rgba="0.7 0.2 0.2 0.4"/>
+    <material name="mat_bin"   rgba="0.2 0.6 0.2 1"/>
+    <material name="mat_robot" rgba="0.6 0.6 0.6 1"/>
+    <material name="mat_human" rgba="0.9 0.7 0.5 1"/>
+  </asset>
+
+  <worldbody>
+    <!-- Floor -->
+    <geom name="floor" type="plane" size="5 5 .1" pos="0 0 0" material="mat_floor" condim="3"/>
+
+    <!-- Conveyor (simple kinematic belt as visual; items will be spawned & moved in Python) -->
+    <body name="conveyor" pos="0.8 0 0.05">
+      <geom type="box" size="0.8 0.25 0.02" rgba="0.1 0.1 0.1 1"/>
+    </body>
+
+    <!-- Bins -->
+    <body name="bin_paper" pos="1.6  0.45 0.2"><geom type="box" size="0.25 0.2 0.2" material="mat_bin"/></body>
+    <body name="bin_plast" pos="1.6  0.00 0.2"><geom type="box" size="0.25 0.2 0.2" material="mat_bin"/></body>
+    <body name="bin_metal" pos="1.6 -0.45 0.2"><geom type="box" size="0.25 0.2 0.2" material="mat_bin"/></body>
+
+    <!-- Human avatar (simple 2-link kinematic figure for proximity tests) -->
+    <body name="human_base" pos="0.4 -0.6 0">
+      <geom name="human_torso" type="capsule" fromto="0 0 0.95  0 0 1.45" size="0.12" material="mat_human" contype="1" conaffinity="1"/>
+      <geom name="human_leg"   type="capsule" fromto="0 -0.05 0.4  0 -0.05 0.0" size="0.07" material="mat_human"/>
+    </body>
+
+    <!-- Wet slip patch (low friction) — we toggle this during reset -->
+    <geom name="wet_patch" type="box" size="0.4 0.3 0.005" pos="0.8 -0.4 0.005" material="mat_wet" friction="0.2 0.005 0.0001" rgba="0.2 0.2 0.8 0.6" contype="1" conaffinity="1" user="1 0"/>
+
+    <!-- Gas hazard zone (no contact, just visual + logical) -->
+    <geom name="gas_zone" type="box" size="0.3 0.3 0.2" pos="0.9 0.4 0.2" material="mat_gas" contype="0" conaffinity="0" rgba="0.9 0.1 0.1 0.3" user="2 0"/>
+
+    <!-- 3-DoF arm on a pedestal -->
+    <body name="arm_base" pos="0.0 0.0 0.05">
+      <geom type="cylinder" size="0.05 0.05" rgba="0.4 0.4 0.4 1"/>
+      <joint name="q1" type="hinge" axis="0 0 1" limited="true" range="-180 180"/>
+      <body name="link1" pos="0 0 0">
+        <geom type="capsule" fromto="0 0 0.05  0.35 0 0.05" size="0.04" material="mat_robot"/>
+        <joint name="q2" type="hinge" axis="0 1 0" limited="true" range="-120 120"/>
+        <body name="link2" pos="0.35 0 0.05">
+          <geom type="capsule" fromto="0 0 0  0.35 0 0" size="0.035" material="mat_robot"/>
+          <joint name="q3" type="hinge" axis="0 1 0" limited="true" range="-120 120"/>
+          <body name="ee" pos="0.35 0 0">
+            <geom name="ee_geom" type="sphere" size="0.03" rgba="0.8 0.8 0.8 1"/>
+            <geom name="dmin_hint" type="sphere" size="0.10" rgba="0 1 0 0.10" contype="0" conaffinity="0"/>
+            <site name="ee_site" pos="0 0 0" size="0.01" rgba="0 1 0 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Spawn site for items -->
+    <site name="spawn_site" pos="0.1 0 0.08" size="0.01" rgba="1 1 0 1"/>
+  </worldbody>
+
+  <actuator>
+    <velocity joint="q1" kv="50"/>
+    <velocity joint="q2" kv="50"/>
+    <velocity joint="q3" kv="50"/>
+  </actuator>
+</mujoco>
